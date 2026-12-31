@@ -100,6 +100,30 @@ await science.run({
 			expect(keys[1]).is("3")
 		}),
 
+		"after skips the cursor before applying limit": test(async() => {
+			const kv = new Kv()
+			await kv.setMany([["a", 1], ["a\0", 2], ["aa", 3], ["b", 4]])
+			const keys = await collect(kv.keys({after: "a", limit: 2}))
+			expect(keys.length).is(2)
+			expect(keys[0]).is("a\0")
+			expect(keys[1]).is("aa")
+			expect(await kv.count({after: "ab"})).is(1)
+			expect(await kv.count({after: "a", end: "a\0"})).is(0)
+			expect(await kv.count({after: "a", end: "a"})).is(0)
+			await expect(async() => kv.count({start: "a", after: "a"})).throwsAsync()
+		}),
+
+		"after is a lower bound even in reverse": test(async() => {
+			const kv = new Kv()
+			await kv.set("b", 0)
+			const sub = kv.scope("items")
+			await sub.setMany([["", 1], ["a", 2], ["b", 3], ["c", 4]])
+			const keys = await collect(sub.keys({after: "", end: "c", reverse: true}))
+			expect(keys.length).is(2)
+			expect(keys[0]).is("b")
+			expect(keys[1]).is("a")
+		}),
+
 		"limit": test(async() => {
 			const kv = new Kv()
 			await kv.commit([kv.op.set("1", 1), kv.op.set("2", 2), kv.op.set("3", 3), kv.op.set("4", 4)])

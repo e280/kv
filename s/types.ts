@@ -20,6 +20,11 @@ export type Scan = {
 	end?: string
 }
 
+export type KvScan = Scan & {
+	/** exclusive lower bound, instead of start */
+	after?: string
+}
+
 export type Codec = {
 	encode(value: Value): string
 	decode<X = Value>(text: string): X | undefined

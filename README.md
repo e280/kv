@@ -210,6 +210,13 @@ import {Kv} from "@e280/kv"
       }))
       console.log(key, value)
     ```
+    use `after` instead of `start` to skip the last key of the previous page.
+    ```ts
+    for await (const key of kv.keys({after: cursor, limit: 100}))
+      console.log(key)
+    ```
+    `reverse` changes traversal order only. to page backwards, use `end: cursor` as the exclusive upper bound.
+
     💡 you can use `collect` helper from `@e280/stz` to get entries/keys/values as an array:
     ```ts
     import {collect} from "@e280/stz"

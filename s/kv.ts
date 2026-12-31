@@ -8,7 +8,7 @@ import {Prefixer} from "./utils/prefixer.js"
 import {MemoryMagazine} from "./magazines/memory.js"
 import {validateScan} from "./utils/validate-scan.js"
 import {validateScopes} from "./utils/validate-scopes.js"
-import {Magazine, Op, Options, Scan, Pair, Value} from "./types.js"
+import {Magazine, Op, Options, KvScan, Pair, Value} from "./types.js"
 
 export class Kv<V = Value> {
 
@@ -108,10 +108,13 @@ export class Kv<V = Value> {
 		return values as X[]
 	}
 
-	async* entries<X extends V = V>(scan: Scan = {}) {
-		scan = validateScan(this.#prefixer.scan(scan))
+	async* entries<X extends V = V>(scan: KvScan = {}) {
+		const range = validateScan(this.#prefixer.scan(scan))
+		// IndexedDB rejects empty ranges instead of yielding no entries.
+		if (scan.end !== undefined && (range.start === range.end || scan.after === scan.end))
+			return
 
-		for await (const [key, value] of this.#magazine.entries(scan)) {
+		for await (const [key, value] of this.#magazine.entries(range)) {
 			const key2 = this.#prefixer.unprefix(key)
 			if (value !== undefined)
 				yield [key2, value] as Pair<X>
@@ -122,23 +125,23 @@ export class Kv<V = Value> {
 		return this.entries()
 	}
 
-	async* keys(scan: Scan = {}) {
+	async* keys(scan: KvScan = {}) {
 		for await (const [key] of this.entries(scan))
 			yield key
 	}
 
-	async* values<X extends V = V>(scan: Scan = {}) {
+	async* values<X extends V = V>(scan: KvScan = {}) {
 		for await (const [, value] of this.entries(scan))
 			yield value as X
 	}
 
-	async count(scan: Scan = {}) {
+	async count(scan: KvScan = {}) {
 		let count = 0
 		for await (const _ of this.keys(scan)) count++
 		return count
 	}
 
-	async clear(scan: Scan = {}) {
+	async clear(scan: KvScan = {}) {
 		let changes: Op<V>[] = []
 
 		for await (const [key] of this.entries(scan)) {
